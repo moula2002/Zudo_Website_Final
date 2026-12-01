@@ -193,7 +193,7 @@ export default function OrdersPage({ onNavigate, user }) {
 
       if (response.ok) {
         const data = await response.json();
-        const updatedOrder = data.order;
+        const updatedOrder = data.order || data;
         // Update the orders state with the updated order
         const updatedOrders = orders.map(order => 
           order._id === orderId ? updatedOrder : order
@@ -641,6 +641,12 @@ export default function OrdersPage({ onNavigate, user }) {
                               OTP: <span className="font-mono text-xs text-emerald-400 tracking-wider ml-0.5">{order.deliveryOtp}</span>
                             </div>
                           )}
+                          {order.returnCustomerOtp && order.orderStatus !== 'Cancelled' && order.orderStatus !== 'Returned' && (
+                            <div className="flex items-center gap-2 bg-indigo-950 text-white px-2.5 py-1 rounded-md text-[9px] font-black tracking-widest uppercase shadow-lg shadow-indigo-950/10">
+                              <ShieldCheck size={10} className="text-cyan-400" />
+                              Return OTP: <span className="font-mono text-xs text-cyan-400 tracking-wider ml-0.5">{order.returnCustomerOtp}</span>
+                            </div>
+                          )}
                         </div>
                         <h3 className="text-base sm:text-lg font-black text-gray-900 tracking-tight leading-tight">
                           {order.items[0]?.name || order.items[0]?.product?.name || 'Order Details'}
@@ -838,6 +844,24 @@ export default function OrdersPage({ onNavigate, user }) {
                             </div>
                             <p className="text-[10px] text-emerald-600 font-medium text-center">
                               Share this 6-digit OTP with your delivery agent only upon receiving your package.
+                            </p>
+                          </div>
+                        )}
+
+                        {/* Customer 6-Digit Return Pickup OTP Verification Box */}
+                        {order.returnCustomerOtp && order.orderStatus !== 'Cancelled' && order.orderStatus !== 'Returned' && (
+                          <div className="bg-indigo-50 border-2 border-indigo-500/20 p-5 rounded-3xl space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[10px] font-black text-indigo-800 uppercase tracking-widest flex items-center gap-1.5">
+                                <ShieldCheck size={14} className="text-indigo-600" />
+                                Return Pickup OTP
+                              </span>
+                            </div>
+                            <div className="font-mono text-3xl font-black tracking-[0.3em] text-indigo-700 text-center py-2 bg-white rounded-2xl border border-indigo-100 shadow-sm select-all">
+                              {order.returnCustomerOtp}
+                            </div>
+                            <p className="text-[10px] text-indigo-600 font-medium text-center">
+                              Share this 6-digit OTP with the return pickup driver when handing over your return package.
                             </p>
                           </div>
                         )}
@@ -1344,6 +1368,22 @@ export default function OrdersPage({ onNavigate, user }) {
                       </div>
                       <p className="text-[10px] text-emerald-700/80 font-medium">
                         Share this 6-digit OTP with your delivery partner upon arrival
+                      </p>
+                    </div>
+                  )}
+
+                  {/* 6-Digit Return Pickup OTP in Live Tracking */}
+                  {currentTrackingOrder.returnCustomerOtp && currentTrackingOrder.orderStatus !== 'Cancelled' && currentTrackingOrder.orderStatus !== 'Returned' && (
+                    <div className="bg-indigo-500/10 border border-indigo-500/30 rounded-2xl p-4 text-center">
+                      <div className="flex items-center justify-center gap-1.5 text-indigo-700 mb-1">
+                        <ShieldCheck size={14} />
+                        <span className="text-[10px] font-black uppercase tracking-widest">Return Pickup OTP</span>
+                      </div>
+                      <div className="font-mono font-black text-3xl tracking-[0.25em] text-indigo-800 my-1 select-all">
+                        {currentTrackingOrder.returnCustomerOtp}
+                      </div>
+                      <p className="text-[10px] text-indigo-700/80 font-medium">
+                        Share this 6-digit OTP with the pickup partner when returning your package
                       </p>
                     </div>
                   )}
