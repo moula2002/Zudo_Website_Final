@@ -81,6 +81,7 @@ export default function OrdersPage({ onNavigate, user }) {
         const data = await response.json();
         if (response.ok) {
           setActiveTrackingOrder(data);
+          setOrders(prev => prev.map(ord => (ord._id === data._id ? { ...ord, ...data } : ord)));
         }
       } catch (err) {
         console.error('Failed to fetch tracking details:', err);
@@ -101,31 +102,35 @@ export default function OrdersPage({ onNavigate, user }) {
     "Other"
   ];
 
-  useEffect(() => {
-    const fetchOrders = async () => {
-      try {
-        const selectedCity = localStorage.getItem('selectedCity');
-        const savedTenantId = localStorage.getItem('zudo_tenant_id');
-        const locationHeader = savedTenantId || selectedCity || '';
+  const fetchOrders = async () => {
+    try {
+      const selectedCity = localStorage.getItem('selectedCity');
+      const savedTenantId = localStorage.getItem('zudo_tenant_id');
+      const locationHeader = savedTenantId || selectedCity || '';
 
-        const response = await fetch(`${apiBase}/api/orders/myorders`, {
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`,
-            'x-location': locationHeader,
-            'x-tenant-id': locationHeader
-          }
-        });
-        const data = await response.json();
-        if (response.ok) {
-          setOrders(data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+      const response = await fetch(`${apiBase}/api/orders/myorders`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'x-location': locationHeader,
+          'x-tenant-id': locationHeader
         }
-      } catch (err) {
-        console.error('Failed to fetch orders:', err);
-      } finally {
-        setLoading(false);
+      });
+      const data = await response.json();
+      if (response.ok) {
+        setOrders(data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
       }
-    };
+    } catch (err) {
+      console.error('Failed to fetch orders:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchOrders();
+    const handleFocus = () => fetchOrders();
+    window.addEventListener('focus', handleFocus);
+    return () => window.removeEventListener('focus', handleFocus);
   }, []);
 
   const updateOrderStatus = async (orderId, newStatus, returnData = null) => {
