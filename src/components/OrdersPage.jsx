@@ -8,10 +8,7 @@ export default function OrdersPage({ onNavigate, user }) {
   const [loading, setLoading] = useState(true);
   const [expandedOrder, setExpandedOrder] = useState(null);
 
-
-
-    const apiBase = API_BASE_URL;
-
+  const apiBase = API_BASE_URL;
   const [returnModal, setReturnModal] = useState({ open: false, order: null, item: null });
   const [returnForm, setReturnForm] = useState({ selectedReason: '', comment: '', image: null, preview: null, refundAccountName: '', refundBankName: '', refundAccountNumber: '', refundIfscCode: '' });
   const [submittingReturn, setSubmittingReturn] = useState(false);
@@ -30,11 +27,11 @@ export default function OrdersPage({ onNavigate, user }) {
     const R = 6371; // Radius of the earth in km
     const dLat = (lat2 - lat1) * Math.PI / 180;
     const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a = 
-      Math.sin(dLat/2) * Math.sin(dLat/2) +
-      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
-      Math.sin(dLon/2) * Math.sin(dLon/2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c; // Distance in km
   };
 
@@ -159,7 +156,7 @@ export default function OrdersPage({ onNavigate, user }) {
 
       if (response.ok) {
         // Refresh orders after update
-        const updatedOrders = orders.map(order => 
+        const updatedOrders = orders.map(order =>
           order._id === orderId ? { ...order, orderStatus: newStatus, ...returnData } : order
         );
         setOrders(updatedOrders);
@@ -200,7 +197,7 @@ export default function OrdersPage({ onNavigate, user }) {
         const data = await response.json();
         const updatedOrder = data.order || data;
         // Update the orders state with the updated order
-        const updatedOrders = orders.map(order => 
+        const updatedOrders = orders.map(order =>
           order._id === orderId ? updatedOrder : order
         );
         setOrders(updatedOrders);
@@ -225,10 +222,10 @@ export default function OrdersPage({ onNavigate, user }) {
     if (!returnForm.refundBankName.trim()) return alert('Please enter the Bank Name');
     if (!returnForm.refundAccountNumber.trim()) return alert('Please enter the Bank Account Number');
     if (!returnForm.refundIfscCode.trim()) return alert('Please enter the Bank IFSC Code');
-    
+
     setSubmittingReturn(true);
     let imageUrl = '';
- 
+
     try {
       // 1. Upload Image if exists
       if (returnForm.image) {
@@ -244,7 +241,7 @@ export default function OrdersPage({ onNavigate, user }) {
         const uploadData = await uploadRes.json();
         if (uploadRes.ok) imageUrl = cleanImageUrl(uploadData.url);
       }
- 
+
       // 2. Return the single item
       const success = await returnOrderItem(returnModal.order._id, returnModal.item._id, {
         reason: returnForm.selectedReason,
@@ -255,7 +252,7 @@ export default function OrdersPage({ onNavigate, user }) {
         refundAccountNumber: returnForm.refundAccountNumber,
         refundIfscCode: returnForm.refundIfscCode
       });
- 
+
       if (success) {
         setReturnModal({ open: false, order: null, item: null });
         setReturnForm({ selectedReason: '', comment: '', image: null, preview: null, refundAccountName: '', refundBankName: '', refundAccountNumber: '', refundIfscCode: '' });
@@ -314,7 +311,7 @@ export default function OrdersPage({ onNavigate, user }) {
     setSubmittingReview(true);
     try {
       const token = localStorage.getItem('token');
-      const url = reviewForm.existingReviewId 
+      const url = reviewForm.existingReviewId
         ? `${apiBase}/reviews/${reviewForm.existingReviewId}`
         : `${apiBase}/reviews`;
       const method = reviewForm.existingReviewId ? 'PUT' : 'POST';
@@ -441,7 +438,7 @@ export default function OrdersPage({ onNavigate, user }) {
         </span>
       );
     }
-    
+
     // Fallbacks for legacy/globally returned states
     if (item.isReturned || order.orderStatus === 'Returned') {
       return (
@@ -465,7 +462,7 @@ export default function OrdersPage({ onNavigate, user }) {
     if (searchTerm) {
       const searchLower = searchTerm.toLowerCase();
       const matchesId = order._id.toLowerCase().includes(searchLower);
-      const matchesProduct = order.items.some(item => 
+      const matchesProduct = order.items.some(item =>
         (item.name || item.product?.name || '').toLowerCase().includes(searchLower)
       );
       if (!matchesId && !matchesProduct) return false;
@@ -504,9 +501,9 @@ export default function OrdersPage({ onNavigate, user }) {
           <div className="absolute top-0 right-0 w-48 h-48 bg-white rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl"></div>
           <div className="absolute bottom-0 left-0 w-64 h-64 bg-black rounded-full translate-y-1/2 -translate-x-1/2 blur-3xl"></div>
         </div>
-        
+
         <div className="max-w-5xl mx-auto relative z-10">
-          <button 
+          <button
             onClick={() => onNavigate('home')}
             className="flex items-center gap-2 text-emerald-100 hover:text-white font-black text-xs uppercase tracking-widest mb-6 transition-all group"
           >
@@ -536,19 +533,19 @@ export default function OrdersPage({ onNavigate, user }) {
         <div className="bg-white rounded-3xl p-4 shadow-xl shadow-emerald-900/5 border border-gray-100 mb-8 flex flex-col md:flex-row gap-4 items-center">
           <div className="relative flex-1 w-full">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-            <input 
-              type="text" 
+            <input
+              type="text"
               placeholder="Search Order ID or Product..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-12 pr-4 py-3 bg-gray-50 border border-gray-100 rounded-2xl focus:bg-white focus:border-emerald-500 transition-all outline-none text-sm font-bold"
             />
           </div>
-          
+
           <div className="flex gap-3 w-full md:w-auto overflow-x-auto pb-2 md:pb-0 scrollbar-hide">
             <div className="relative min-w-[140px]">
               <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600" size={14} />
-              <select 
+              <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
                 className="w-full pl-9 pr-4 py-3 bg-emerald-50 border border-emerald-100 rounded-2xl text-[10px] font-black uppercase tracking-widest text-emerald-700 outline-none appearance-none cursor-pointer"
@@ -570,7 +567,7 @@ export default function OrdersPage({ onNavigate, user }) {
 
             <div className="relative min-w-[140px]">
               <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600" size={14} />
-              <select 
+              <select
                 value={dateFilter}
                 onChange={(e) => setDateFilter(e.target.value)}
                 className="w-full pl-9 pr-4 py-3 bg-emerald-50 border border-emerald-100 rounded-2xl text-[10px] font-black uppercase tracking-widest text-emerald-700 outline-none appearance-none cursor-pointer"
@@ -590,7 +587,7 @@ export default function OrdersPage({ onNavigate, user }) {
             </div>
             <h2 className="text-3xl font-black text-gray-900 mb-3 tracking-tight">Your bag is empty</h2>
             <p className="text-gray-500 font-bold mb-10 max-w-sm mx-auto leading-relaxed">Looks like you haven't placed any orders yet. Let's find some amazing fresh produce for you!</p>
-            <button 
+            <button
               onClick={() => onNavigate('products')}
               className="px-10 py-4 bg-[#107569] text-white font-black rounded-2xl shadow-xl shadow-emerald-900/20 hover:bg-[#0d6359] transition-all transform hover:-translate-y-1 hover:scale-105 active:scale-95"
             >
@@ -600,14 +597,14 @@ export default function OrdersPage({ onNavigate, user }) {
         ) : (
           <div className="space-y-6">
             {filteredOrders.map((order, orderIdx) => (
-              <div 
-                key={order._id} 
+              <div
+                key={order._id}
                 className="bg-white rounded-[2.5rem] overflow-hidden shadow-2xl shadow-emerald-900/5 border border-gray-100 hover:border-emerald-500/20 transition-all duration-500 group relative"
                 style={{ animationDelay: `${orderIdx * 0.1}s` }}
               >
                 {/* Visual Accent */}
                 <div className={`absolute top-0 left-0 w-1.5 h-full ${getStatusStyle(order.orderStatus).split(' ')[0]}`}></div>
-                
+
                 <div className="p-5 sm:p-8">
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                     {/* Left: Product & Basic Info */}
@@ -615,9 +612,9 @@ export default function OrdersPage({ onNavigate, user }) {
                       <div className="relative group/img flex-shrink-0">
                         <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gray-50 rounded-2xl overflow-hidden border border-gray-100 flex items-center justify-center">
                           {order.items && order.items.length > 0 ? (
-                            <img 
-                              src={formatImageUrl(order.items[0].image || order.items[0].product?.image)} 
-                              alt={order.items[0].name} 
+                            <img
+                              src={formatImageUrl(order.items[0].image || order.items[0].product?.image)}
+                              alt={order.items[0].name}
                               className="w-full h-full object-cover transition-transform duration-700 group-hover/img:scale-110"
                             />
                           ) : (
@@ -675,9 +672,9 @@ export default function OrdersPage({ onNavigate, user }) {
                         <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Total Amount</p>
                         <p className="text-2xl font-black text-gray-900 tracking-tighter leading-none">₹{formatPrice(order.totalAmount)}</p>
                       </div>
-                      
+
                       <div className="flex items-center gap-2">
-                        <button 
+                        <button
                           onClick={(e) => { e.stopPropagation(); generateInvoice(order); }}
                           className="p-2.5 bg-gray-50 text-gray-400 hover:bg-emerald-50 hover:text-emerald-600 rounded-xl transition-all border border-gray-100"
                           title="Download Invoice"
@@ -685,7 +682,7 @@ export default function OrdersPage({ onNavigate, user }) {
                           <ReceiptIndianRupee size={16} />
                         </button>
                         {order.orderStatus?.toLowerCase() === 'out for delivery' && (
-                          <button 
+                          <button
                             onClick={(e) => { e.stopPropagation(); setTrackingModal({ open: true, order }); }}
                             className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-600/20 active:scale-95 animate-pulse"
                           >
@@ -693,7 +690,7 @@ export default function OrdersPage({ onNavigate, user }) {
                             Track Live
                           </button>
                         )}
-                        <button 
+                        <button
                           onClick={() => toggleOrderExpansion(order._id)}
                           className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all ${expandedOrder === order._id ? 'bg-emerald-600 text-white shadow-xl shadow-emerald-600/30' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}`}
                         >
@@ -752,24 +749,22 @@ export default function OrdersPage({ onNavigate, user }) {
                             </div>
                             <div className="flex justify-between items-center text-sm">
                               <span className="text-gray-500 font-bold">Payment Status</span>
-                              <span className={`px-3 py-1 rounded-full text-[10px] font-black ${
-                                order.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 
-                                order.paymentStatus === 'Failed' ? 'bg-red-100 text-red-700' :
-                                'bg-amber-100 text-amber-700'
-                              }`}>
+                              <span className={`px-3 py-1 rounded-full text-[10px] font-black ${order.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-700' :
+                                  order.paymentStatus === 'Failed' ? 'bg-red-100 text-red-700' :
+                                    'bg-amber-100 text-amber-700'
+                                }`}>
                                 {order.paymentStatus || 'Pending'}
                               </span>
                             </div>
                             <div className="flex justify-between items-center text-sm">
                               <span className="text-gray-500 font-bold">Order Status</span>
-                              <span className={`px-3 py-1 rounded-full text-[10px] font-black ${
-                                order.orderStatus === 'Delivered' ? 'bg-emerald-100 text-emerald-700' : 
-                                order.orderStatus === 'Cancelled' ? 'bg-red-100 text-red-700' :
-                                order.orderStatus === 'Shipped' ? 'bg-blue-100 text-blue-700' :
-                                order.orderStatus === 'Returned' ? 'bg-purple-100 text-purple-700' :
-                                order.orderStatus === 'Partially Returned' ? 'bg-purple-100 text-purple-600' :
-                                'bg-amber-100 text-amber-700'
-                              }`}>
+                              <span className={`px-3 py-1 rounded-full text-[10px] font-black ${order.orderStatus === 'Delivered' ? 'bg-emerald-100 text-emerald-700' :
+                                  order.orderStatus === 'Cancelled' ? 'bg-red-100 text-red-700' :
+                                    order.orderStatus === 'Shipped' ? 'bg-blue-100 text-blue-700' :
+                                      order.orderStatus === 'Returned' ? 'bg-purple-100 text-purple-700' :
+                                        order.orderStatus === 'Partially Returned' ? 'bg-purple-100 text-purple-600' :
+                                          'bg-amber-100 text-amber-700'
+                                }`}>
                                 {order.orderStatus}
                               </span>
                             </div>
@@ -778,18 +773,18 @@ export default function OrdersPage({ onNavigate, user }) {
                               <span className="text-gray-900 font-black">Total Paid</span>
                               <span className="text-xl font-black text-emerald-600">₹{formatPrice(order.totalAmount)}</span>
                             </div>
-                            
+
                             {/* Order Actions */}
                             <div className="pt-4 border-t border-gray-50 flex flex-col gap-2">
                               {order.orderStatus === 'Pending' && (
-                                <button 
+                                <button
                                   onClick={() => updateOrderStatus(order._id, 'Cancelled')}
                                   className="w-full py-3 bg-red-50 text-red-600 rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-red-600 hover:text-white transition-all"
                                 >
                                   Cancel Order
                                 </button>
                               )}
-                              
+
                               {(order.orderStatus === 'Delivered' || order.orderStatus === 'Partially Returned') && canReturn(order) && (
                                 <div className="text-center p-3 bg-amber-50/50 border border-dashed border-amber-200 rounded-xl text-[10px] font-bold text-amber-800">
                                   To return items, click "Return" next to each item below. (3 Days Left)
@@ -882,23 +877,23 @@ export default function OrdersPage({ onNavigate, user }) {
                             // Resolve correct item price with robust fallbacks for zero base price data
                             let resolvedPrice = item.price || 0;
                             let resolvedNormalPrice = item.normalPrice !== undefined ? item.normalPrice : resolvedPrice;
-                            
+
                             if (!resolvedPrice && item.productId) {
                               const isB2B = localStorage.getItem('isB2B') === 'true' || order.userId?.role === 'b2b';
                               const variants = isB2B ? (item.productId.b2b || []) : (item.productId.b2c || []);
-                              
+
                               const itemName = item.name || '';
-                              const matchedVar = variants.find(v => 
+                              const matchedVar = variants.find(v =>
                                 (v.packetSize && itemName.toLowerCase().includes(v.packetSize.toLowerCase())) ||
                                 (v.price && order.totalAmount % v.price === 0)
                               ) || variants[0];
-                              
+
                               if (matchedVar) {
                                 resolvedPrice = matchedVar.price;
                                 resolvedNormalPrice = matchedVar.price;
                               }
                             }
-                            
+
                             if (!resolvedPrice && order.items.length === 1 && item.quantity > 0) {
                               resolvedPrice = Math.round(order.totalAmount / item.quantity);
                               resolvedNormalPrice = resolvedPrice;
@@ -932,7 +927,7 @@ export default function OrdersPage({ onNavigate, user }) {
                                       Normal: ₹{formatPrice(item.quantity * resolvedNormalPrice)}
                                     </div>
                                   )}
-                                  
+
                                   {/* Item Actions */}
                                   <div className="flex items-center gap-1.5 flex-wrap justify-end">
                                     {(order.orderStatus === 'Delivered' || order.orderStatus === 'Partially Returned') && (
@@ -987,14 +982,14 @@ export default function OrdersPage({ onNavigate, user }) {
                   Order #{returnModal.order?._id.slice(-6).toUpperCase()} - {returnModal.item?.product?.name || returnModal.item?.name}
                 </p>
               </div>
-              <button 
+              <button
                 onClick={() => setReturnModal({ open: false, order: null, item: null })}
                 className="p-2 hover:bg-gray-100 rounded-lg transition-colors text-gray-400"
               >
                 <X size={20} />
               </button>
             </div>
-            
+
             <form onSubmit={handleReturnSubmit} className="p-6 space-y-5">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-gray-700 ml-0.5">Reason for Return</label>
@@ -1014,7 +1009,7 @@ export default function OrdersPage({ onNavigate, user }) {
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-gray-700 ml-0.5">Additional Details (Optional)</label>
-                <textarea 
+                <textarea
                   rows="2"
                   value={returnForm.comment}
                   onChange={(e) => setReturnForm({ ...returnForm, comment: e.target.value })}
@@ -1029,7 +1024,7 @@ export default function OrdersPage({ onNavigate, user }) {
                   {returnForm.preview ? (
                     <div className="relative rounded-xl overflow-hidden border border-gray-200 group">
                       <img src={returnForm.preview} alt="Preview" className="w-full h-32 object-cover" />
-                      <button 
+                      <button
                         type="button"
                         onClick={() => setReturnForm({ ...returnForm, image: null, preview: null })}
                         className="absolute top-2 right-2 bg-black/60 text-white p-1.5 rounded-lg hover:bg-red-500 transition-colors"
@@ -1054,11 +1049,11 @@ export default function OrdersPage({ onNavigate, user }) {
 
               <div className="border-t border-gray-100 pt-4 space-y-4 text-left">
                 <h4 className="text-[10px] font-black text-amber-700 uppercase tracking-widest ml-0.5">Refund Bank Details</h4>
-                
+
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <label className="text-[9px] font-black text-gray-400 uppercase tracking-wider ml-0.5">Account Holder Name</label>
-                    <input 
+                    <input
                       type="text"
                       required
                       placeholder="Account holder's name"
@@ -1070,7 +1065,7 @@ export default function OrdersPage({ onNavigate, user }) {
 
                   <div className="space-y-1">
                     <label className="text-[9px] font-black text-gray-400 uppercase tracking-wider ml-0.5">Bank Name</label>
-                    <input 
+                    <input
                       type="text"
                       required
                       placeholder="e.g. HDFC Bank"
@@ -1082,7 +1077,7 @@ export default function OrdersPage({ onNavigate, user }) {
 
                   <div className="space-y-1">
                     <label className="text-[9px] font-black text-gray-400 uppercase tracking-wider ml-0.5">Bank Account Number</label>
-                    <input 
+                    <input
                       type="text"
                       required
                       placeholder="Bank account number"
@@ -1094,7 +1089,7 @@ export default function OrdersPage({ onNavigate, user }) {
 
                   <div className="space-y-1">
                     <label className="text-[9px] font-black text-gray-400 uppercase tracking-wider ml-0.5">IFSC Code</label>
-                    <input 
+                    <input
                       type="text"
                       required
                       placeholder="e.g. HDFC0000123"
@@ -1107,7 +1102,7 @@ export default function OrdersPage({ onNavigate, user }) {
               </div>
 
               <div className="flex gap-3 pt-2">
-                <button 
+                <button
                   type="button"
                   disabled={submittingReturn}
                   onClick={() => setReturnModal({ open: false, order: null, item: null })}
@@ -1115,7 +1110,7 @@ export default function OrdersPage({ onNavigate, user }) {
                 >
                   Cancel
                 </button>
-                <button 
+                <button
                   type="submit"
                   disabled={submittingReturn || !returnForm.selectedReason || !returnForm.image || !returnForm.refundAccountName.trim() || !returnForm.refundBankName.trim() || !returnForm.refundAccountNumber.trim() || !returnForm.refundIfscCode.trim()}
                   className="flex-[2] py-3 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:grayscale text-sm cursor-pointer"
@@ -1151,7 +1146,7 @@ export default function OrdersPage({ onNavigate, user }) {
                   Share your experience with other shoppers
                 </p>
               </div>
-              <button 
+              <button
                 onClick={() => setReviewModal({ open: false, order: null, item: null, productId: null })}
                 className="p-1.5 hover:bg-white/20 rounded-lg transition-colors text-white"
               >
@@ -1162,10 +1157,10 @@ export default function OrdersPage({ onNavigate, user }) {
             {/* Product Card Snippet */}
             <div className="p-4 bg-gray-50 border-b border-gray-100 flex items-center gap-3">
               <div className="w-12 h-12 rounded-xl bg-white border border-gray-200 overflow-hidden shrink-0 flex items-center justify-center">
-                <img 
-                  src={formatImageUrl(reviewModal.item?.product?.imageUrl || reviewModal.item?.product?.image || reviewModal.item?.image || reviewModal.item?.imageUrl)} 
-                  alt="" 
-                  className="w-full h-full object-cover" 
+                <img
+                  src={formatImageUrl(reviewModal.item?.product?.imageUrl || reviewModal.item?.product?.image || reviewModal.item?.image || reviewModal.item?.imageUrl)}
+                  alt=""
+                  className="w-full h-full object-cover"
                 />
               </div>
               <div className="min-w-0 flex-1">
@@ -1208,11 +1203,10 @@ export default function OrdersPage({ onNavigate, user }) {
                       >
                         <Star
                           size={28}
-                          className={`${
-                            star <= reviewForm.rating
+                          className={`${star <= reviewForm.rating
                               ? 'text-amber-400 fill-amber-400'
                               : 'text-gray-300 stroke-[1.5]'
-                          }`}
+                            }`}
                         />
                       </button>
                     ))}
@@ -1318,7 +1312,7 @@ export default function OrdersPage({ onNavigate, user }) {
         return (
           <div className="fixed inset-0 z-[110] flex items-center justify-center p-0 md:p-6 animate-[fadeIn_0.2s_ease-out]">
             <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md" onClick={() => setTrackingModal({ open: false, order: null })}></div>
-            
+
             <div className="bg-white w-full max-w-5xl h-full md:h-[85vh] md:rounded-[3rem] shadow-2xl relative z-10 overflow-hidden flex flex-col md:flex-row animate-[scaleIn_0.3s_ease-out]">
               {/* Left Sidebar - Order & Agent Details */}
               <div className="w-full md:w-[360px] lg:w-[400px] bg-white border-b md:border-b-0 md:border-r border-gray-100 flex flex-col h-[50vh] md:h-full z-20">
@@ -1335,7 +1329,7 @@ export default function OrdersPage({ onNavigate, user }) {
                       </p>
                     </div>
                   </div>
-                  <button 
+                  <button
                     onClick={() => setTrackingModal({ open: false, order: null })}
                     className="md:hidden p-2 bg-gray-50 text-gray-400 hover:text-red-500 rounded-xl transition-all"
                   >
@@ -1432,18 +1426,18 @@ export default function OrdersPage({ onNavigate, user }) {
                 {/* Actions Sidebar Footer */}
                 <div className="p-4 border-t border-gray-100 bg-slate-50/50 space-y-2">
                   <div className="flex gap-2">
-                    <button 
+                    <button
                       onClick={() => window.open(`tel:${currentTrackingOrder.driverId?.phone || currentTrackingOrder.cashPersonId?.phone || '0000000000'}`, '_self')}
                       className="flex-1 py-3 bg-white text-gray-900 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-sm border border-gray-200 flex items-center justify-center gap-2 hover:bg-gray-100 transition-all"
                     >
                       <Phone size={12} className="text-indigo-600" />
                       Call Agent
                     </button>
-                    <button 
+                    <button
                       onClick={() => {
                         const dest = (destLat && destLng) ? `${destLat},${destLng}` : '';
                         const orig = (driverLat && driverLng) ? `${driverLat},${driverLng}` : '';
-                        const url = orig 
+                        const url = orig
                           ? `https://www.google.com/maps/dir/?api=1&origin=${orig}&destination=${dest}`
                           : `https://www.google.com/maps/dir/?api=1&destination=${dest}`;
                         window.open(url, '_blank');
@@ -1454,7 +1448,7 @@ export default function OrdersPage({ onNavigate, user }) {
                       Directions
                     </button>
                   </div>
-                  <button 
+                  <button
                     onClick={() => setTrackingModal({ open: false, order: null })}
                     className="w-full py-3 bg-indigo-600 text-white rounded-xl font-black text-[10px] uppercase tracking-widest shadow-md hover:bg-indigo-700 transition-all"
                   >
@@ -1466,20 +1460,20 @@ export default function OrdersPage({ onNavigate, user }) {
               {/* Right Side - Fullscreen Map */}
               <div className="flex-1 relative bg-slate-100 h-[50vh] md:h-full">
                 {mapUrl ? (
-                  <iframe 
-                    width="100%" 
-                    height="100%" 
-                    frameBorder="0" 
-                    scrolling="no" 
-                    marginHeight="0" 
-                    marginWidth="0" 
+                  <iframe
+                    width="100%"
+                    height="100%"
+                    frameBorder="0"
+                    scrolling="no"
+                    marginHeight="0"
+                    marginWidth="0"
                     src={mapUrl}
                     className="absolute inset-0 grayscale-[0.2] contrast-[1.1]"
                   ></iframe>
                 ) : (
                   <div className="absolute inset-0 bg-[url('https://www.google.com/maps/vt/pb=!1m4!1m3!1i14!2i11721!3i7526!2m3!1e0!2sm!3i615286060!3m8!2sen!3spr!4v170955!5m2!1sen!3spr!8m2!1d18.2208!2d-66.5901!4m1!1i14!10b1!12b1!13b1!16b1!17m1!1e1!20m1!1e1!21m1!1e1!22m1!1e1!30m1!1e1!31m1!1e1!34m1!1e1!39b1!44m1!1e1!50m1!1e1!67m1!1e1!73m1!1e1!114m1!1e1!115m1!1e1!130m1!1e1')] bg-cover opacity-60"></div>
                 )}
-                
+
                 <div className="absolute inset-0 pointer-events-none bg-indigo-900/5 backdrop-grayscale-[0.1]"></div>
 
                 {/* Destination Pin Overlay (Visual Only) */}
@@ -1489,7 +1483,7 @@ export default function OrdersPage({ onNavigate, user }) {
                 </div>
 
                 {/* Floating Close Button for Desktop Map */}
-                <button 
+                <button
                   onClick={() => setTrackingModal({ open: false, order: null })}
                   className="hidden md:flex absolute top-6 right-6 p-3 bg-white text-gray-500 hover:text-red-500 rounded-2xl shadow-xl border border-gray-100 hover:scale-105 transition-all z-30"
                 >
