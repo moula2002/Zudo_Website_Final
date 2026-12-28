@@ -26,6 +26,13 @@ import { API_URL, API_BASE_URL } from './config';
 import { MapPin } from 'lucide-react';
 import LocationGateway from './components/LocationGateway';
 import PopupAdModal from './components/PopupAdModal';
+import {
+  getActiveLocationKey,
+  readLocationScopedItems,
+  writeLocationScopedItems,
+  clearLegacyCartAndWishlist,
+  reconcileItemsWithLocationCatalog
+} from './utils/locationStorage';
 import './App.css';
 
 const SUPPORTED_MAPPING = {
@@ -39,34 +46,20 @@ const SUPPORTED_MAPPING = {
 function App() {
   const [currentPage, setCurrentPage] = useState('home');
   const [cartItems, setCartItems] = useState(() => {
-    const savedCart = localStorage.getItem('zudo_cart_items');
-    if (savedCart) {
-      try {
-        return JSON.parse(savedCart);
-      } catch (e) {
-        console.error('Failed to parse saved cart items');
-      }
-    }
-    return [];
+    clearLegacyCartAndWishlist();
+    return readLocationScopedItems('cart');
   });
   const [wishlistItems, setWishlistItems] = useState(() => {
-    const savedWishlist = localStorage.getItem('zudo_wishlist_items');
-    if (savedWishlist) {
-      try {
-        return JSON.parse(savedWishlist);
-      } catch (e) {
-        console.error('Failed to parse saved wishlist items');
-      }
-    }
-    return [];
+    clearLegacyCartAndWishlist();
+    return readLocationScopedItems('wishlist');
   });
 
   useEffect(() => {
-    localStorage.setItem('zudo_cart_items', JSON.stringify(cartItems));
+    writeLocationScopedItems('cart', cartItems);
   }, [cartItems]);
 
   useEffect(() => {
-    localStorage.setItem('zudo_wishlist_items', JSON.stringify(wishlistItems));
+    writeLocationScopedItems('wishlist', wishlistItems);
   }, [wishlistItems]);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
@@ -279,6 +272,12 @@ function App() {
         setAllProducts(mappedProducts);
         setCategories(mappedCats);
         setSubcategories(mappedSubs);
+
+        if (prodRes && prodRes.ok) {
+          const activeLocKey = getActiveLocationKey();
+          setCartItems(prev => reconcileItemsWithLocationCatalog(prev, mappedProducts, activeLocKey));
+          setWishlistItems(prev => reconcileItemsWithLocationCatalog(prev, mappedProducts, activeLocKey));
+        }
       } catch (err) {
         console.error('Failed to fetch initial data:', err);
       } finally {
@@ -451,6 +450,7 @@ function App() {
       ? Math.min(Number(quantityToAdd), maxStock)
       : (isB2B ? (product.moq || 1) : 1);
 
+    const activeLocKey = getActiveLocationKey();
     setCartItems(prev => {
       const existing = prev.find(item => item.cartKey === cartKey);
       if (existing) {
@@ -458,6 +458,7 @@ function App() {
       }
       return [...prev, { 
         ...product, 
+        locationKey: activeLocKey,
         cartKey, 
         variantId: varInfo.variantId,
         selectedPacketSize: varInfo.selectedPacketSize,
@@ -509,10 +510,11 @@ function App() {
 
   const removeFromCart = (cartKey) => setCartItems(prev => prev.filter(item => item.cartKey !== cartKey && item.id !== cartKey));
   const toggleWishlist = (product) => {
+    const activeLocKey = getActiveLocationKey();
     setWishlistItems(prev => {
       const existing = prev.find(item => item.id === product.id);
       if (existing) return prev.filter(item => item.id !== product.id);
-      return [...prev, product];
+      return [...prev, { ...product, locationKey: activeLocKey }];
     });
   };
 
@@ -574,6 +576,7 @@ function App() {
     return (
       <LocationGateway 
         onSelect={(city, dbName) => {
+          clearLegacyCartAndWishlist();
           localStorage.setItem('selectedCity', city);
           if (dbName) localStorage.setItem('zudo_tenant_id', dbName);
           window.location.reload();

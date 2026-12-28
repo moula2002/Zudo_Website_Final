@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { CreditCard, Truck, MapPin, Phone, User, CheckCircle2, ChevronRight, ArrowLeft, Search, AlertTriangle, QrCode, Banknote, Clock, Calendar } from 'lucide-react';
 import { useLocation } from '../hooks/useLocation';
 import { API_URL, cleanImageUrl } from '../config';
+import { getActiveLocationKey } from '../utils/locationStorage';
 
 export default function CheckoutPage({ cartItems, onNavigate, user, onOrderSuccess }) {
   const { address: liveAddress, city: liveCity, refresh: getLiveLocation, loading: locationLoading } = useLocation();
@@ -183,6 +184,29 @@ export default function CheckoutPage({ cartItems, onNavigate, user, onOrderSucce
       const selectedCity = localStorage.getItem('selectedCity');
       const savedTenantId = localStorage.getItem('zudo_tenant_id');
       const locationHeader = savedTenantId || selectedCity || '';
+      const activeLocKey = getActiveLocationKey();
+
+      const hasForeignItem = cartItems.some(item => item.locationKey && item.locationKey !== activeLocKey);
+      if (hasForeignItem) {
+        throw new Error('Some items in your cart belong to another location. Please refresh your cart for the current location.');
+      }
+
+      const validateRes = await fetch(`${API_URL}/orders/validate-cart`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-location': locationHeader,
+          'x-tenant-id': locationHeader
+        },
+        body: JSON.stringify({
+          items: orderPayload.items,
+          role: isB2B ? 'b2b' : 'b2c'
+        })
+      });
+      if (!validateRes.ok) {
+        const validateData = await validateRes.json().catch(() => ({}));
+        throw new Error(validateData.message || 'One or more items in your cart are unavailable for the selected location.');
+      }
 
       const response = await fetch(`${API_URL}/orders`, {
         method: 'POST',

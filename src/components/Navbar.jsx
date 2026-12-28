@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ShoppingCart, ChevronDown, Menu, Heart, Search, X, Wheat, Leaf, ShoppingBag, Package, Coffee, LogOut, Settings, UserCircle, Home, LayoutGrid, PhoneCall, MapPin, Clock, Sun, Moon, Newspaper } from 'lucide-react';
 import { useLocation } from '../hooks/useLocation';
 import { IMAGE_BASE_URL, cleanImageUrl, API_URL } from '../config';
+import { clearLegacyCartAndWishlist } from '../utils/locationStorage';
 
 export default function Navbar({ cartCount = 0, wishlistCount = 0, onLoginClick, onNavigate, onSearch, onCategoryClick, onNavigateToProduct, currentPage = 'home', isB2B = false, onLogout, user, categories = [], subcategories = [], allProducts = [], isDarkMode, toggleTheme }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -90,6 +91,7 @@ export default function Navbar({ cartCount = 0, wishlistCount = 0, onLoginClick,
               </div>
               <button
                 onClick={() => {
+                  clearLegacyCartAndWishlist();
                   localStorage.removeItem('selectedCity');
                   localStorage.removeItem('zudo_tenant_id');
                   window.location.reload();
@@ -475,6 +477,7 @@ export default function Navbar({ cartCount = 0, wishlistCount = 0, onLoginClick,
           onClose={() => setIsLocationModalOpen(false)}
           selectedCity={selectedCity}
           setSelectedCity={(city, dbName) => {
+            clearLegacyCartAndWishlist();
             setSelectedCity(city);
             localStorage.setItem('selectedCity', city);
             if (dbName) localStorage.setItem('zudo_tenant_id', dbName);
