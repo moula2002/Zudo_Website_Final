@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Package, Calendar, Clock, ChevronRight, ShoppingBag, ArrowLeft, CheckCircle2, Truck, AlertCircle, MapPin, ReceiptIndianRupee, ExternalLink, ChevronDown, ChevronUp, User, Phone, Camera, Upload, X, Search, Filter, Navigation as NavIcon, ShieldCheck, Star } from 'lucide-react';
 import { API_URL, API_BASE_URL, IMAGE_BASE_URL, cleanImageUrl, UPLOAD_URL } from '../config';
 import { generateInvoice } from '../utils/invoiceGenerator';
+import { getOrderExpectedDeliveryDisplay } from '../utils/deliverySchedule';
 
 export default function OrdersPage({ onNavigate, user }) {
   const [orders, setOrders] = useState([]);
@@ -662,6 +663,15 @@ export default function OrdersPage({ onNavigate, user }) {
                               <Clock size={11} /> {order.deliverySlot}
                             </span>
                           )}
+                          {(() => {
+                            const expected = getOrderExpectedDeliveryDisplay(order);
+                            if (!expected) return null;
+                            return (
+                              <span className="flex items-center gap-1.5 text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider">
+                                <Truck size={11} /> Expected: {expected.dateLabel} ({expected.isSameDay ? 'Same Day' : 'Next Day'})
+                              </span>
+                            );
+                          })()}
                         </div>
                       </div>
                     </div>
@@ -734,6 +744,22 @@ export default function OrdersPage({ onNavigate, user }) {
                               <p className="font-black text-sm tracking-tight">{order.deliverySlot}</p>
                             </div>
                           )}
+                          {(() => {
+                            const expected = getOrderExpectedDeliveryDisplay(order);
+                            if (!expected) return null;
+                            return (
+                              <div className="bg-white p-5 rounded-3xl border border-emerald-200 shadow-sm">
+                                <h4 className="text-[10px] font-black uppercase tracking-widest text-emerald-700 mb-1.5 flex items-center gap-1.5 leading-none">
+                                  <Calendar size={12} />
+                                  Expected Delivery Date
+                                </h4>
+                                <p className="font-black text-sm text-gray-900">{expected.dateLabel} — {expected.dayLabel}</p>
+                                {expected.message && (
+                                  <p className="text-xs font-semibold text-gray-500 mt-1">{expected.message}</p>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </div>
 
                         {/* Payment Summary */}
@@ -769,6 +795,24 @@ export default function OrdersPage({ onNavigate, user }) {
                               </span>
                             </div>
                             <div className="h-px bg-gray-100 my-2"></div>
+                            {(order.coupon?.code || order.couponDiscount > 0) && (
+                              <>
+                                <div className="flex justify-between items-center text-xs">
+                                  <span className="text-gray-500 font-bold">Product Subtotal</span>
+                                  <span className="font-bold text-gray-800">₹{formatPrice(order.originalSubtotal || order.coupon?.originalProductSubtotal)}</span>
+                                </div>
+                                <div className="flex justify-between items-center text-xs">
+                                  <span className="text-emerald-700 font-black">Coupon ({order.coupon?.code})</span>
+                                  <span className="font-black text-emerald-600">-₹{formatPrice(order.couponDiscount || order.coupon?.discountAmount)}</span>
+                                </div>
+                                {Number(order.deliveryCharge || 0) > 0 && (
+                                  <div className="flex justify-between items-center text-xs">
+                                    <span className="text-gray-500 font-bold">Delivery Charge</span>
+                                    <span className="font-bold text-gray-800">₹{formatPrice(order.deliveryCharge)}</span>
+                                  </div>
+                                )}
+                              </>
+                            )}
                             <div className="flex justify-between items-center">
                               <span className="text-gray-900 font-black">Total Paid</span>
                               <span className="text-xl font-black text-emerald-600">₹{formatPrice(order.totalAmount)}</span>

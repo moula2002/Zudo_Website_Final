@@ -1,15 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { CreditCard, Truck, MapPin, Phone, User, CheckCircle2, ChevronRight, ArrowLeft, Search, AlertTriangle, QrCode, Banknote, Clock, Calendar } from 'lucide-react';
+import { CreditCard, Truck, MapPin, Phone, User, CheckCircle2, ChevronRight, ArrowLeft, Search, AlertTriangle, QrCode, Banknote, Clock, Ticket, Calendar } from 'lucide-react';
+import DistrictDeliveryNotice from './DistrictDeliveryNotice';
+import { isBangaloreActiveLocation, calculateBangaloreDeliverySchedule } from '../utils/deliverySchedule';
 import { useLocation } from '../hooks/useLocation';
 import { API_URL, cleanImageUrl } from '../config';
 import { getActiveLocationKey } from '../utils/locationStorage';
+import { calculateItemPricing, calculateCartSummary, round2 } from '../utils/pricing';
 
-export default function CheckoutPage({ cartItems, onNavigate, user, onOrderSuccess }) {
+export default function CheckoutPage({ cartItems, onNavigate, user, onOrderSuccess, appliedCoupon, setAppliedCoupon }) {
   const { address: liveAddress, city: liveCity, refresh: getLiveLocation, loading: locationLoading } = useLocation();
   const [deliverySlots, setDeliverySlots] = useState([]);
   const [selectedSlot, setSelectedSlot] = useState('');
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [slotsError, setSlotsError] = useState('');
+  const [bangaloreSchedule, setBangaloreSchedule] = useState(() =>
+    isBangaloreActiveLocation() ? calculateBangaloreDeliverySchedule(new Date()) : null
+  );
+  const [serverClockOffsetMs, setServerClockOffsetMs] = useState(0);
 
   useEffect(() => {
     const fetchSlots = async () => {
@@ -19,12 +26,37 @@ export default function CheckoutPage({ cartItems, onNavigate, user, onOrderSucce
         const savedTenantId = localStorage.getItem('zudo_tenant_id');
         const locationHeader = savedTenantId || selectedCity || '';
 
-        const res = await fetch(`${API_URL}/deliveryslots`, {
-          headers: {
-            'x-location': locationHeader,
-            'x-tenant-id': locationHeader
+        const [res, scheduleRes] = await Promise.all([
+          fetch(`${API_URL}/deliveryslots`, {
+            headers: {
+              'x-location': locationHeader,
+              'x-tenant-id': locationHeader
+            }
+          }),
+          isBangaloreActiveLocation()
+            ? fetch(`${API_URL}/deliveryslots/schedule`, {
+                headers: {
+                  'x-location': locationHeader,
+                  'x-tenant-id': locationHeader
+                },
+                cache: 'no-store'
+              }).catch(() => null)
+            : Promise.resolve(null)
+        ]);
+
+        if (scheduleRes && scheduleRes.ok) {
+          const scheduleData = await scheduleRes.json().catch(() => null);
+          if (scheduleData?.isBangalore) {
+            if (typeof scheduleData.serverNowMs === 'number') {
+              setServerClockOffsetMs(scheduleData.serverNowMs - Date.now());
+            }
+            setBangaloreSchedule(scheduleData);
           }
-        });
+        } else if (isBangaloreActiveLocation()) {
+          setBangaloreSchedule(calculateBangaloreDeliverySchedule(new Date()));
+        } else {
+          setBangaloreSchedule(null);
+        }
 
         if (!res.ok) {
           if (res.status === 404) {
@@ -46,6 +78,14 @@ export default function CheckoutPage({ cartItems, onNavigate, user, onOrderSucce
     };
     fetchSlots();
   }, []);
+
+  useEffect(() => {
+    if (!isBangaloreActiveLocation()) return undefined;
+    const interval = setInterval(() => {
+      setBangaloreSchedule(calculateBangaloreDeliverySchedule(new Date(), serverClockOffsetMs));
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [serverClockOffsetMs]);
 
   const [shippingData, setShippingData] = useState({
     name: user?.name || '',
@@ -91,9 +131,61 @@ export default function CheckoutPage({ cartItems, onNavigate, user, onOrderSucce
   };
 
   const cartSummary = calculateCartSummary(cartItems, localStorage.getItem('isB2B') === 'true');
-  const subtotal = cartSummary.subtotal;
+  const subtotal = appliedCoupon?.originalProductSubtotal > 0 ? appliedCoupon.originalProductSubtotal : cartSummary.subtotal;
   const shipping = cartSummary.deliveryFee;
-  const total = cartSummary.total;
+  const couponDiscount = appliedCoupon ? round2(Math.min(Number(appliedCoupon.discountAmount || 0), subtotal)) : 0;
+  const finalProductSubtotal = round2(Math.max(0, subtotal - couponDiscount));
+  const total = round2(finalProductSubtotal + shipping);
+
+  useEffect(() => {
+    if (!appliedCoupon?.code || cartItems.length === 0) return;
+    let cancelled = false;
+    const revalidate = async () => {
+      try {
+        const selectedCity = localStorage.getItem('selectedCity');
+        const savedTenantId = localStorage.getItem('zudo_tenant_id');
+        const locationHeader = savedTenantId || selectedCity || '';
+        const token = localStorage.getItem('token');
+        const res = await fetch(`${API_URL}/coupons/validate`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-location': locationHeader,
+            'x-tenant-id': locationHeader,
+            ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          },
+          body: JSON.stringify({
+            code: appliedCoupon.code,
+            role: isB2B ? 'b2b' : 'b2c',
+            items: cartItems.map(item => ({
+              productId: item._id || item.id,
+              variantId: item.variantId || null,
+              variantSize: item.variantSize || item.selectedPacketSize || item.sizeName || null,
+              quantity: item.quantity,
+              name: item.name
+            }))
+          })
+        });
+        const data = await res.json();
+        if (cancelled) return;
+        if (res.ok && data.valid) {
+          setAppliedCoupon?.({
+            code: data.appliedCode || appliedCoupon.code,
+            coupon: data.coupon,
+            discountAmount: Number(data.discountAmount || 0),
+            originalProductSubtotal: Number(data.originalProductSubtotal || 0),
+            finalProductSubtotal: Number(data.finalProductSubtotal || 0)
+          });
+        } else {
+          setAppliedCoupon?.(null);
+        }
+      } catch (err) {
+        console.error('Checkout coupon revalidation failed:', err);
+      }
+    };
+    revalidate();
+    return () => { cancelled = true; };
+  }, [cartItems]);
 
   const [pincodeError, setPincodeError] = useState('');
 
@@ -175,6 +267,7 @@ export default function CheckoutPage({ cartItems, onNavigate, user, onOrderSucce
         };
       }),
       totalAmount: total,
+      couponCode: appliedCoupon?.code || null,
       shippingAddress: shippingData,
       paymentMethod,
       deliverySlot: selectedSlot || null
@@ -221,6 +314,10 @@ export default function CheckoutPage({ cartItems, onNavigate, user, onOrderSucce
 
       const data = await response.json();
       if (!response.ok) {
+        if (data?.code === 'BANGALORE_CUTOFF_PASSED' && data?.deliverySchedule) {
+          setBangaloreSchedule(data.deliverySchedule);
+          setSelectedSlot('');
+        }
         if (response.status === 401) {
           throw new Error('Your session has expired. Please log in again.');
         }
@@ -253,7 +350,8 @@ export default function CheckoutPage({ cartItems, onNavigate, user, onOrderSucce
     (!activeLocationId || String(slot.locationId) === String(activeLocationId))
   ) || deliverySlots.find(slot => (slot.isSameDay || slot.globalIsSameDay) && slot.SameDayCutoff);
 
-  const sameDayCutoffTime = cutoffSlot ? cutoffSlot.SameDayCutoff : null;
+  const isBangaloreCheckout = Boolean(bangaloreSchedule?.isBangalore || isBangaloreActiveLocation());
+  const sameDayCutoffTime = isBangaloreCheckout ? '10:00 AM' : (cutoffSlot ? cutoffSlot.SameDayCutoff : null);
 
   const isPastCutoff = (cutoffTimeStr) => {
     if (!cutoffTimeStr) return false;
@@ -273,7 +371,13 @@ export default function CheckoutPage({ cartItems, onNavigate, user, onOrderSucce
     return now > cutoffDate;
   };
 
-  const sameDayClosed = isPastCutoff(sameDayCutoffTime);
+  const activeBangaloreSchedule = isBangaloreCheckout
+    ? (bangaloreSchedule || calculateBangaloreDeliverySchedule(new Date(), serverClockOffsetMs))
+    : null;
+
+  const sameDayClosed = isBangaloreCheckout
+    ? !activeBangaloreSchedule.isBeforeCutoff
+    : isPastCutoff(sameDayCutoffTime);
 
   useEffect(() => {
     if (sameDayClosed && selectedSlot && selectedSlot.startsWith('Same Day:')) {
@@ -288,7 +392,20 @@ export default function CheckoutPage({ cartItems, onNavigate, user, onOrderSucce
           <CheckCircle2 size={40} className="text-emerald-600" />
         </div>
         <h2 className="text-3xl font-black text-gray-900 mb-2">Order Placed Successfully!</h2>
-        <p className="text-gray-500 max-w-md mb-8">Thank you for shopping with Zudo. Your fresh groceries will be delivered shortly.</p>
+        <p className="text-gray-500 max-w-md mb-6">Thank you for shopping with Zudo. Your fresh groceries will be delivered shortly.</p>
+        {(placedOrder?.expectedDeliveryDateKey || (isBangaloreCheckout && activeBangaloreSchedule)) && (
+          <div className="mb-8 px-5 py-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 max-w-md w-full">
+            <p className="text-[10px] font-black uppercase tracking-widest text-emerald-700">Expected Delivery Date</p>
+            <p className="text-sm font-black mt-0.5">
+              {placedOrder?.expectedDeliveryDisplay || activeBangaloreSchedule?.expectedDeliveryDisplay} ({placedOrder?.expectedDeliveryDayLabel || activeBangaloreSchedule?.deliveryDayLabel})
+            </p>
+            {(placedOrder?.deliveryScheduleMessage || activeBangaloreSchedule?.message) && (
+              <p className="text-xs font-semibold text-emerald-800/80 mt-0.5">
+                {placedOrder?.deliveryScheduleMessage || activeBangaloreSchedule?.message}
+              </p>
+            )}
+          </div>
+        )}
 
         {placedOrder?.paymentMethod === 'COD_QR' && (
           <div className="mb-8 bg-white border-2 border-emerald-100 p-6 rounded-[2.5rem] shadow-xl max-w-sm w-full animate-[fadeIn_0.5s_ease-out]">
@@ -546,6 +663,28 @@ export default function CheckoutPage({ cartItems, onNavigate, user, onOrderSucce
           </section>
 
           <section className="bg-white rounded-3xl p-8 shadow-sm border border-gray-100">
+            <DistrictDeliveryNotice compact />
+            {isBangaloreCheckout && activeBangaloreSchedule && (
+              <div className={`mb-6 p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${
+                activeBangaloreSchedule.isBeforeCutoff
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                  : 'bg-amber-50 border-amber-200 text-amber-950'
+              }`}>
+                <div className="flex items-start gap-3">
+                  <Clock size={18} className={activeBangaloreSchedule.isBeforeCutoff ? 'text-emerald-600 mt-0.5' : 'text-amber-600 mt-0.5'} />
+                  <div>
+                    <p className="text-xs font-black tracking-tight">{activeBangaloreSchedule.message}</p>
+                    <p className="text-[11px] font-bold opacity-80 mt-0.5">
+                      Cut-off Time: 10:00 AM IST • {activeBangaloreSchedule.deliveryDayLabel}
+                    </p>
+                  </div>
+                </div>
+                <div className="px-3.5 py-2 rounded-xl bg-white border border-black/10 text-right">
+                  <span className="block text-[9px] font-black uppercase tracking-widest opacity-60">Expected Delivery Date</span>
+                  <span className="text-xs font-black">{activeBangaloreSchedule.expectedDeliveryDisplay}</span>
+                </div>
+              </div>
+            )}
             <h3 className="text-xl font-black text-gray-900 mb-6 flex items-center gap-3">
               <Clock className="text-emerald-600" size={24} />
               Preferred Delivery Slot
@@ -773,32 +912,69 @@ export default function CheckoutPage({ cartItems, onNavigate, user, onOrderSucce
             <div className="space-y-3 pt-6 border-t border-gray-50">
               <div className="space-y-3 pt-6 border-t border-gray-50">
                 <div className="flex justify-between text-gray-500">
-                <span className="font-bold">Seller Subtotal</span>
-                <span className="font-black text-gray-900">₹{formatPrice(cartSummary.totalSellerBase)}</span>
-              </div>
-              <div className="flex justify-between text-gray-500">
-                <span className="font-bold">Platform Commission</span>
-                <span className="font-black text-emerald-600">+₹{formatPrice(cartSummary.totalCommission)}</span>
-              </div>
-              {cartSummary.totalGst > 0 && (
-                <div className="flex justify-between text-gray-500">
-                  <span className="font-bold">Applicable GST</span>
-                  <span className="font-black text-gray-900">+₹{formatPrice(cartSummary.totalGst)}</span>
+                  <span className="font-bold">Product Subtotal</span>
+                  <span className="font-black text-gray-900">₹{formatPrice(subtotal)}</span>
                 </div>
-              )}
-              <div className="flex justify-between text-gray-500">
-                <span className="font-bold">Shipping</span>
-                <span className="font-black text-emerald-600">{shipping === 0 ? 'FREE' : `₹${formatPrice(shipping)}`}</span>
-              </div>
-              <div className="flex justify-between pt-4 mt-2 border-t-2 border-gray-100">
-                <span className="text-lg font-black text-gray-900">Total</span>
-                <span className="text-2xl font-black text-emerald-600">₹{formatPrice(total)}</span>
-              </div>
-                {localStorage.getItem('isB2B') === 'true' && total < 2000 && (
+                <div className="flex justify-between text-gray-400 text-xs">
+                  <span className="font-bold">Seller Subtotal</span>
+                  <span className="font-black">₹{formatPrice(cartSummary.totalSellerBase)}</span>
+                </div>
+                <div className="flex justify-between text-gray-400 text-xs">
+                  <span className="font-bold">Platform Commission</span>
+                  <span className="font-black">+₹{formatPrice(cartSummary.totalCommission)}</span>
+                </div>
+                {cartSummary.totalGst > 0 && (
+                  <div className="flex justify-between text-gray-400 text-xs">
+                    <span className="font-bold">Applicable GST</span>
+                    <span className="font-black">+₹{formatPrice(cartSummary.totalGst)}</span>
+                  </div>
+                )}
+                {appliedCoupon && (
+                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
+                    <div className="flex justify-between items-center text-xs font-black text-emerald-800">
+                      <span className="flex items-center gap-1.5"><Ticket size={13} /> Coupon ({appliedCoupon.code})</span>
+                      <button
+                        type="button"
+                        onClick={() => setAppliedCoupon?.(null)}
+                        className="text-[10px] text-red-500 hover:text-red-700 uppercase font-black"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    <div className="flex justify-between text-sm font-black text-emerald-700">
+                      <span>Coupon Discount</span>
+                      <span>-₹{formatPrice(couponDiscount)}</span>
+                    </div>
+                  </div>
+                )}
+                <div className="flex justify-between text-gray-500">
+                  <span className="font-bold">Delivery Charges</span>
+                  <span className="font-black text-emerald-600">{shipping === 0 ? 'FREE' : `₹${formatPrice(shipping)}`}</span>
+                </div>
+                {isBangaloreCheckout && activeBangaloreSchedule && (
+                  <div className={`p-3 rounded-xl border ${
+                    activeBangaloreSchedule.isBeforeCutoff
+                      ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
+                      : 'bg-amber-50/70 border-amber-200 text-amber-900'
+                  }`}>
+                    <div className="flex justify-between items-center text-xs font-black">
+                      <span className="flex items-center gap-1.5"><Calendar size={12} /> Expected Delivery</span>
+                      <span>{activeBangaloreSchedule.expectedDeliveryDisplay}</span>
+                    </div>
+                    <p className="text-[10px] font-bold mt-1 opacity-85">
+                      {activeBangaloreSchedule.message}
+                    </p>
+                  </div>
+                )}
+                <div className="flex justify-between pt-4 mt-2 border-t-2 border-gray-100">
+                  <span className="text-lg font-black text-gray-900">Final Payable</span>
+                  <span className="text-2xl font-black text-emerald-600">₹{formatPrice(total)}</span>
+                </div>
+                {localStorage.getItem('isB2B') === 'true' && subtotal < 2000 && (
                   <div className="mt-4 p-3 bg-red-50 border border-red-100 rounded-xl flex items-center gap-2">
                     <AlertTriangle size={16} className="text-red-500 flex-shrink-0" />
                     <p className="text-[10px] font-black text-red-600 uppercase tracking-widest leading-tight">
-                      Minimum order for B2B is ₹2000. Add ₹{formatPrice(2000 - total)} more.
+                      Minimum order for B2B is ₹2000. Add ₹{formatPrice(2000 - subtotal)} more.
                     </p>
                   </div>
                 )}
@@ -807,13 +983,13 @@ export default function CheckoutPage({ cartItems, onNavigate, user, onOrderSucce
               <button
                 onClick={(e) => {
                   const isB2B = localStorage.getItem('isB2B') === 'true';
-                  if (isB2B && total < 2000) {
+                  if (isB2B && subtotal < 2000) {
                     alert('B2B orders must be at least ₹2000. Please add more items to your cart.');
                     return;
                   }
                   handlePlaceOrder(e);
                 }}
-                disabled={loading || !!pincodeError || !shippingData.name || !shippingData.email || !shippingData.phone || !shippingData.address || !shippingData.city || !shippingData.pincode || (deliverySlots.length > 0 && !selectedSlot) || (localStorage.getItem('isB2B') === 'true' && total < 2000)}
+                disabled={loading || !!pincodeError || !shippingData.name || !shippingData.email || !shippingData.phone || !shippingData.address || !shippingData.city || !shippingData.pincode || (deliverySlots.length > 0 && !selectedSlot) || (localStorage.getItem('isB2B') === 'true' && subtotal < 2000)}
                 className={`w-full mt-8 bg-emerald-600 hover:bg-emerald-700 text-white font-black py-4 rounded-2xl shadow-xl shadow-emerald-600/30 transform hover:-translate-y-1 transition-all flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none`}
               >
                 {loading ? (

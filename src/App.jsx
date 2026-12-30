@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
+import DistrictDeliveryNotice from './components/DistrictDeliveryNotice';
 import TopCategories from './components/TopCategories';
 import Showcase from './components/Showcase';
 import HomeProducts from './components/HomeProducts';
@@ -49,6 +50,7 @@ function App() {
     clearLegacyCartAndWishlist();
     return readLocationScopedItems('cart');
   });
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [wishlistItems, setWishlistItems] = useState(() => {
     clearLegacyCartAndWishlist();
     return readLocationScopedItems('wishlist');
@@ -56,6 +58,9 @@ function App() {
 
   useEffect(() => {
     writeLocationScopedItems('cart', cartItems);
+    if (cartItems.length === 0) {
+      setAppliedCoupon(null);
+    }
   }, [cartItems]);
 
   useEffect(() => {
@@ -639,6 +644,7 @@ function App() {
                     <Hero onNavigate={handleNavigate} />
                   </div>
                 </div>
+                <DistrictDeliveryNotice />
                 <TopCategories onNavigate={handleNavigate} onCategoryClick={handleCategoryClick} categories={categories} />
                 <Showcase />
                 <NewArrivals onAddToCart={addToCart} onUpdateQuantity={updateCartQuantity} onToggleWishlist={toggleWishlist} cartItems={cartItems} wishlistItems={wishlistItems} onNavigateToProduct={navigateToProduct} onNavigate={handleNavigate} isB2B={isB2B} getDisplayPrice={getDisplayPrice} allProducts={filteredProducts} />
@@ -686,9 +692,33 @@ function App() {
               />
             )}
 
-            {currentPage === 'cart' && <CartPage cartItems={cartItems} onUpdateQuantity={updateCartQuantity} onRemove={removeFromCart} onNavigate={handleNavigate} isB2B={isB2B} />}
+            {currentPage === 'cart' && (
+              <CartPage
+                cartItems={cartItems}
+                onUpdateQuantity={updateCartQuantity}
+                onRemove={removeFromCart}
+                onNavigate={handleNavigate}
+                isB2B={isB2B}
+                appliedCoupon={appliedCoupon}
+                setAppliedCoupon={setAppliedCoupon}
+              />
+            )}
             {currentPage === 'wishlist' && <WishlistPage wishlistItems={wishlistItems} cartItems={cartItems} onAddToCart={addToCart} onUpdateQuantity={updateCartQuantity} onToggleWishlist={toggleWishlist} onNavigate={handleNavigate} onNavigateToProduct={navigateToProduct} />}
-            {currentPage === 'checkout' && <CheckoutPage cartItems={cartItems} user={user} onNavigate={handleNavigate} onOrderSuccess={() => { setCartItems([]); showToast('Order placed!'); handleNavigate('home'); }} />}
+            {currentPage === 'checkout' && (
+              <CheckoutPage
+                cartItems={cartItems}
+                user={user}
+                onNavigate={handleNavigate}
+                appliedCoupon={appliedCoupon}
+                setAppliedCoupon={setAppliedCoupon}
+                onOrderSuccess={() => {
+                  setCartItems([]);
+                  setAppliedCoupon(null);
+                  showToast('Order placed!');
+                  handleNavigate('home');
+                }}
+              />
+            )}
             {currentPage === 'profile' && <ProfilePage user={user} onUpdateUser={setUser} onNavigate={handleNavigate} initialTab={profileTab} />}
             {currentPage === 'orders' && <OrdersPage onNavigate={handleNavigate} user={user} />}
             {currentPage === 'feeds' && (
