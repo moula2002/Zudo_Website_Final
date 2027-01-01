@@ -161,6 +161,159 @@ export default function PolicyPage({ type, onNavigate }) {
         }
       ]
     },
+    wholesalersPrivacy: {
+      title: 'Zudo Wholesalers – Privacy Policy & Account Deletion',
+      icon: <Shield className="text-emerald-600" size={32} />,
+      dateLabel: 'Effective Date',
+      lastUpdated: 'January 1, 2027',
+      content: [
+        {
+          heading: '',
+          text: (
+            <div className="space-y-4">
+              <p>
+                Welcome to Zudo Wholesalers. We respect your privacy and are committed to protecting the personal and business information of our wholesalers.
+              </p>
+              <p>
+                This policy explains how we collect, use, store, and protect your information when you use the Zudo Wholesalers mobile application.
+              </p>
+            </div>
+          )
+        },
+        {
+          heading: '1. Information We Collect',
+          text: (
+            <div className="space-y-3">
+              <p>When you register or use our application, we may collect:</p>
+              <ul className="list-disc pl-5 space-y-1">
+                <li>Full Name</li>
+                <li>Email Address</li>
+                <li>Password authentication information</li>
+                <li>Google Account information (when using Google Sign-In)</li>
+                <li>Business Name and Business Details</li>
+                <li>Mobile Number (if provided)</li>
+                <li>Business and Delivery Address</li>
+                <li>Order and Transaction Information</li>
+                <li>Device and App Usage Information</li>
+              </ul>
+            </div>
+          )
+        },
+        {
+          heading: '2. How We Use Your Information',
+          text: (
+            <div className="space-y-3">
+              <p>We use your information to:</p>
+              <ul className="list-disc pl-5 space-y-1">
+                <li>Create and manage wholesaler accounts.</li>
+                <li>Authenticate users through Email and Password or Google Sign-In.</li>
+                <li>Process and manage orders.</li>
+                <li>Provide delivery services.</li>
+                <li>Send order updates and important notifications.</li>
+                <li>Provide customer support.</li>
+                <li>Improve application performance and security.</li>
+                <li>Prevent fraudulent activities.</li>
+              </ul>
+            </div>
+          )
+        },
+        {
+          heading: '3. Google Sign-In',
+          text: (
+            <div className="space-y-3">
+              <p>Users can log in using their Google Account.</p>
+              <p>When you use Google Sign-In, we may receive your name, email address, and other basic profile information permitted by you.</p>
+              <p>We do not access your Google password.</p>
+            </div>
+          )
+        },
+        {
+          heading: '4. Data Sharing',
+          text: (
+            <div className="space-y-3">
+              <p>We do not sell your personal information.</p>
+              <p>We may share necessary information with delivery partners, payment service providers, hosting providers, and other service providers to operate our business.</p>
+              <p>We may also disclose information when legally required.</p>
+            </div>
+          )
+        },
+        {
+          heading: '5. Data Security',
+          text: 'We use reasonable technical and organizational security measures to protect your personal and business information against unauthorized access, loss, misuse, or disclosure.'
+        },
+        {
+          heading: '6. Data Retention',
+          text: 'We retain your information only as long as necessary to provide our services, fulfill business requirements, resolve disputes, and comply with applicable legal obligations.'
+        },
+        {
+          heading: '7. Account Deletion',
+          text: (
+            <div className="space-y-6">
+              <p>You have the right to request deletion of your Zudo Wholesalers account.</p>
+
+              <div className="space-y-3">
+                <strong className="text-gray-900 block">How to Delete Your Account</strong>
+                <p>To request account deletion:</p>
+                <ul className="list-disc pl-5 space-y-1">
+                  <li>Send an email to our support email address.</li>
+                  <li>Use your registered email address.</li>
+                  <li>Mention &quot;Zudo Wholesalers Account Deletion Request&quot; in the subject.</li>
+                  <li>Our team will verify your identity and process your request.</li>
+                </ul>
+                <p>
+                  Email:{' '}
+                  <a href="mailto:snbtrading.co.2024@gmail.com" className="text-emerald-600 hover:underline font-semibold">
+                    snbtrading.co.2024@gmail.com
+                  </a>
+                </p>
+                <p>You may also request account deletion through the account settings in the application, if available.</p>
+              </div>
+
+              <div className="space-y-3">
+                <strong className="text-gray-900 block">What Information Will Be Deleted?</strong>
+                <p>After verification, we will delete or anonymize eligible information, including:</p>
+                <ul className="list-disc pl-5 space-y-1">
+                  <li>Account profile information.</li>
+                  <li>Name and email address.</li>
+                  <li>Business profile information.</li>
+                  <li>Other personal information that is no longer required.</li>
+                </ul>
+              </div>
+
+              <div className="space-y-3">
+                <strong className="text-gray-900 block">Information We May Retain</strong>
+                <p>Certain financial records, transaction information, or other records may be retained where required by applicable laws or legitimate legal obligations.</p>
+                <p>We aim to process verified deletion requests within 30 days, subject to applicable legal requirements.</p>
+              </div>
+            </div>
+          )
+        },
+        {
+          heading: "8. Children's Privacy",
+          text: 'Zudo Wholesalers is intended for business users and is not designed for children.'
+        },
+        {
+          heading: '9. Changes to This Policy',
+          text: 'We may update this Privacy Policy from time to time. Any changes will be published on this page.'
+        },
+        {
+          heading: '10. Contact Us',
+          text: (
+            <div className="space-y-4">
+              <p>If you have questions about this Privacy Policy or your personal information, contact us:</p>
+              <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 space-y-1.5 text-sm font-semibold">
+                <p><span className="text-gray-400 font-bold uppercase tracking-wider text-[10px] mr-2">Company Name:</span> <span className="text-gray-700">Zudo</span></p>
+                <p><span className="text-gray-400 font-bold uppercase tracking-wider text-[10px] mr-2">Website:</span> <a href="https://snbtradingco.in/Wholesalers-privacy" className="text-emerald-600 hover:underline">https://snbtradingco.in/Wholesalers-privacy</a></p>
+                <p><span className="text-gray-400 font-bold uppercase tracking-wider text-[10px] mr-2">Email:</span> <a href="mailto:snbtrading.co.2024@gmail.com" className="text-emerald-600 hover:underline">snbtrading.co.2024@gmail.com</a></p>
+                <p><span className="text-gray-400 font-bold uppercase tracking-wider text-[10px] mr-2">Phone:</span> <a href="tel:+919980310007" className="text-emerald-600 hover:underline">+91 99803 10007</a></p>
+                <p className="flex items-start"><span className="text-gray-400 font-bold uppercase tracking-wider text-[10px] mr-2 mt-0.5">Address:</span> <span className="text-gray-600 text-left">Bharath nagar, 2nd stage, magadi main road, bangaluru, 560091</span></p>
+              </div>
+              <p className="text-sm text-gray-500 font-semibold">© 2027 Zudo. All Rights Reserved.</p>
+            </div>
+          )
+        }
+      ]
+    },
     shipping: {
       title: 'Shipping Policy',
       icon: <Truck className="text-emerald-600" size={32} />,
@@ -240,7 +393,7 @@ export default function PolicyPage({ type, onNavigate }) {
             {React.cloneElement(policy.icon, { className: 'text-white', size: 32 })}
           </div>
           <h1 className="text-3xl md:text-5xl font-black text-white tracking-tight mb-4">{policy.title}</h1>
-          <p className="text-emerald-100/60 font-bold text-sm">Last Updated: {policy.lastUpdated}</p>
+          <p className="text-emerald-100/60 font-bold text-sm">{policy.dateLabel || 'Last Updated'}: {policy.lastUpdated}</p>
         </div>
       </div>
 

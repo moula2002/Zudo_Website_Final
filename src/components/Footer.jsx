@@ -63,6 +63,7 @@ export default function Footer({ onNavigate }) {
             <ul className="space-y-3 text-sm">
               <li><button onClick={() => onNavigate('terms')} className="hover:text-green-600 transition-colors">Terms & Conditions</button></li>
               <li><button onClick={() => onNavigate('privacy')} className="hover:text-green-600 transition-colors">Privacy Policy</button></li>
+              <li><button onClick={() => onNavigate('wholesalersPrivacy')} className="hover:text-green-600 transition-colors">Wholesalers Privacy Policy</button></li>
               <li><button onClick={() => onNavigate('returns')} className="hover:text-green-600 transition-colors">Returns & Refunds</button></li>
               <li><button onClick={() => onNavigate('shipping')} className="hover:text-green-600 transition-colors">Shipping Policy</button></li>
               <li><button onClick={() => onNavigate('contact')} className="hover:text-green-600 transition-colors">FAQ & Help</button></li>

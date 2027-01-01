@@ -121,8 +121,8 @@ function App() {
       }
     } else {
       // Map kebab-case URL to camelCase page state
-      const page = path.slice(1).replace(/-([a-z])/g, (g) => g[1].toUpperCase());
-      const validPages = ['products', 'productDetails', 'cart', 'wishlist', 'checkout', 'profile', 'orders', 'contact', 'terms', 'privacy', 'shipping', 'returns', 'resetPassword', 'feeds'];
+      const page = path.slice(1).toLowerCase().replace(/-([a-z])/g, (g) => g[1].toUpperCase());
+      const validPages = ['products', 'productDetails', 'cart', 'wishlist', 'checkout', 'profile', 'orders', 'contact', 'terms', 'privacy', 'wholesalersPrivacy', 'shipping', 'returns', 'resetPassword', 'feeds'];
       if (validPages.includes(page)) {
         setCurrentPage(page);
       }
@@ -134,7 +134,7 @@ function App() {
         if (event.state.tab) setProfileTab(event.state.tab);
       } else {
         const path = window.location.pathname;
-        const page = path === '/' ? 'home' : path.slice(1).replace(/-([a-z])/g, (g) => g[1].toUpperCase());
+        const page = path === '/' ? 'home' : path.slice(1).toLowerCase().replace(/-([a-z])/g, (g) => g[1].toUpperCase());
         setCurrentPage(page || 'home');
       }
     };
@@ -574,10 +574,10 @@ function App() {
     }
   });
 
-  // Strict Location Gateway check - Persists once verified
+  // Strict Location Gateway check - Persists once verified (allow direct access to Wholesalers Privacy Policy)
   const isLocationSet = localStorage.getItem('selectedCity') && localStorage.getItem('zudo_tenant_id');
 
-  if (!isLocationSet) {
+  if (!isLocationSet && currentPage !== 'wholesalersPrivacy') {
     return (
       <LocationGateway 
         onSelect={(city, dbName) => {
@@ -739,6 +739,7 @@ function App() {
             {/* Policy Pages */}
             {currentPage === 'terms' && <PolicyPage type="terms" onNavigate={handleNavigate} />}
             {currentPage === 'privacy' && <PolicyPage type="privacy" onNavigate={handleNavigate} />}
+            {currentPage === 'wholesalersPrivacy' && <PolicyPage type="wholesalersPrivacy" onNavigate={handleNavigate} />}
             {currentPage === 'shipping' && <PolicyPage type="shipping" onNavigate={handleNavigate} />}
             {currentPage === 'returns' && <PolicyPage type="returns" onNavigate={handleNavigate} />}
             {currentPage === 'resetPassword' && <ResetPasswordPage onNavigate={handleNavigate} />}
